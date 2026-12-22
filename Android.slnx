@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Corners/">
+    <Project Path="Corners/Core/Corners.Core.csproj" />
+    <Project Path="Corners/Android/Corners.Android.csproj" />
+  </Folder>
+  <Folder Name="/PhotoGuide/">
+    <Project Path="PhotoGuide/Core/PhotoGuide.Core.csproj" />
+    <Project Path="PhotoGuide/Android/PhotoGuide.Android.csproj" />
+  </Folder>
+</Solution>

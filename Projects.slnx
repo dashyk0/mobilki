@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/Corners/" />
+  <Folder Name="/Corners/Cli/">
+    <Project Path="Corners/Cli/Corners.Cli.csproj" />
+  </Folder>
+  <Folder Name="/Corners/Core/">
+    <Project Path="Corners/Core/Corners.Core.csproj" />
+  </Folder>
+  <Folder Name="/Corners/Desktop/">
+    <Project Path="Corners/Desktop/Corners.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/Corners/Tests/">
+    <Project Path="Corners/Tests/Corners.Tests.csproj" />
+  </Folder>
+  <Folder Name="/PhotoGuide/">
+    <Project Path="PhotoGuide/Imaging/PhotoGuide.Imaging.csproj" />
+  </Folder>
+  <Folder Name="/PhotoGuide/Cli/">
+    <Project Path="PhotoGuide/Cli/PhotoGuide.Cli.csproj" />
+  </Folder>
+  <Folder Name="/PhotoGuide/Core/">
+    <Project Path="PhotoGuide/Core/PhotoGuide.Core.csproj" />
+  </Folder>
+  <Folder Name="/PhotoGuide/Desktop/">
+    <Project Path="PhotoGuide/Desktop/PhotoGuide.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/PhotoGuide/Tests/">
+    <Project Path="PhotoGuide/Tests/PhotoGuide.Tests.csproj" />
+  </Folder>
+</Solution>

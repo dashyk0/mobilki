@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/PhotoGuide.Core.csproj" />
+    <ProjectReference Include="../Imaging/PhotoGuide.Imaging.csproj" />
     <Content Include="../Demo/**/*" Link="Demo/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

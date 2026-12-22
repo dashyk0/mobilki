@@ -7,6 +7,7 @@ public enum SortBy { Name, Date, Size, Format }
 
 public sealed record Session
 {
+    public string? AndroidTree { get; init; }
     public int Version { get; init; } = 1;
     public string Folder { get; init; } = Profile.Demo;
     public string Search { get; init; } = "";

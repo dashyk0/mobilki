@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Imaging/PhotoGuide.Imaging.csproj" />
   <Folder Name="/Cli/">
     <Project Path="Cli/PhotoGuide.Cli.csproj" />
   </Folder>

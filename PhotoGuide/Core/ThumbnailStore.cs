@@ -43,7 +43,7 @@ internal sealed class ThumbnailStore : IDisposable
         return paths;
     }
 
-    public Preview? Get(FileInfo f, int size)
+    public Preview? Get(PhotoFile f, int size)
     {
         using var cmd = Command("""
             SELECT width,height,png FROM thumbnails
@@ -53,7 +53,7 @@ internal sealed class ThumbnailStore : IDisposable
         return r.Read() ? new(r.GetInt32(0), r.GetInt32(1), (byte[])r[2]) : null;
     }
 
-    public void Put(FileInfo f, int edge, Preview preview)
+    public void Put(PhotoFile f, int edge, Preview preview)
     {
         using var cmd = Command("""
             INSERT OR REPLACE INTO thumbnails(path,folder,bytes,ticks,edge,width,height,png)

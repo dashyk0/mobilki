@@ -22,6 +22,14 @@ public sealed record ScanResult(string[] Folders, List<Photo> Photos, List<strin
     }
 }
 
+// Mobile document providers can supply the same metadata without a local file.
+public sealed record PhotoFile(string FullName, long Length, DateTime LastWriteTimeUtc)
+{
+    public string Name => Path.GetFileName(FullName);
+    public string Extension => Path.GetExtension(FullName);
+    public string? DirectoryName => Path.GetDirectoryName(FullName);
+}
+
 public sealed class Catalog(IPreviewGenerator generator)
 {
     public event EventHandler<ScanResult>? Scanned;
@@ -32,11 +40,18 @@ public sealed class Catalog(IPreviewGenerator generator)
         var folder = new DirectoryInfo(session.Folder);
         if (!folder.Exists) throw new DirectoryNotFoundException("Папка не найдена: " + session.Folder);
         var subfolders = folder.GetDirectories().OrderBy(d => d.Name).Select(d => d.FullName).ToArray();
-        var files = folder.GetFiles();
+        var files = folder.GetFiles().Select(f => new PhotoFile(f.FullName, f.Length, f.LastWriteTimeUtc));
+        return ScanIndex(session,subfolders,files,token);
+    }
+
+    public ScanResult ScanIndex(Session session, string[] subfolders, IEnumerable<PhotoFile> files,
+        CancellationToken token = default)
+    {
+        session.Validate();
         var photos = new List<Photo>();
         var warnings = new List<string>();
         using var db = new ThumbnailStore(Profile.Database);
-        var stale = db.Paths(folder.FullName);
+        var stale = db.Paths(session.Folder);
         int hits = 0, created = 0;
         foreach (var f in files)
         {

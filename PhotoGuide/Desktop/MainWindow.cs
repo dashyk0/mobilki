@@ -8,10 +8,10 @@ public sealed partial class MainWindow : Window
     private readonly Catalog catalog = new(new ImageReader());
     private Session state = new();
     private ScanResult result = new([], [], [], 0, 0, 0);
-    private readonly TextBox path = new() { CornerRadius = new(8), Height = 38, VerticalContentAlignment = V.Center };
-    private readonly TextBox search = new() { Watermark = "Поиск по имени", CornerRadius = new(8), Height = 38, VerticalContentAlignment = V.Center };
-    private readonly ComboBox format = new() { Height = 38, CornerRadius = new(8), HorizontalAlignment = H.Stretch };
-    private readonly ComboBox sort = new() { ItemsSource = new[] { "По имени","По дате","По размеру","По формату" }, Height = 38, CornerRadius = new(8), HorizontalAlignment = H.Stretch };
+    private readonly TextBox path = new() { CornerRadius = new(8), Height = 38, VerticalContentAlignment = V.Center, BorderBrush = B(Line), Background = B(White) };
+    private readonly TextBox search = new() { Watermark = "Поиск по имени", CornerRadius = new(8), Height = 38, VerticalContentAlignment = V.Center, BorderBrush = B(Line), Background = B(White) };
+    private readonly ComboBox format = new() { Height = 38, CornerRadius = new(8), BorderBrush = B(Line), Background = B(White), HorizontalAlignment = H.Stretch };
+    private readonly ComboBox sort = new() { ItemsSource = new[] { "По имени","По дате","По размеру","По формату" }, Height = 38, CornerRadius = new(8), BorderBrush = B(Line), Background = B(White), HorizontalAlignment = H.Stretch };
     private readonly TextBlock heading = Text("", 27, Ink, true), count = Text("", 13, Muted);
     private readonly TextBlock statistics = Text("", 12, Muted), selection = Text("", 13, Muted);
     private readonly StackPanel folders = Stack(2), listing = Stack(16), actions = Stack(6, true);
