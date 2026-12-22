@@ -1,0 +1,29 @@
+name: Сборки версии 1.0
+on:
+  push:
+    branches: [downloads-v1]
+    paths: [.github/workflows/release-v1.yml]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.repository == 'dashyk0/mobilki' && github.event.before == '5c7c53e29a97093e34df2faec8f7fce0f1e7eecf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Проверка файлов
+        run: |
+          for file in Corners.apk PhotoGuide.apk Windows-x64.zip; do
+            curl -fsSL --retry 2 "https://raw.githubusercontent.com/dashyk0/mobilki/5c7c53e29a97093e34df2faec8f7fce0f1e7eecf/$file" -o "$file"
+          done
+          sha256sum -c <<'SUMS'
+          8e756fd3597a8f70db82f34484dbb03c243d3f32ddc0b16d543eed5ff37a2eaf  PhotoGuide.apk
+          5ead439a68ee875ab1a198efb5955bd7d1d454ed6729d3d1c1d4902dfe44ef8b  Corners.apk
+          0551acf4780c7db027b416b697f4a656809938c51b8859188615ecd078753c02  Windows-x64.zip
+          SUMS
+      - name: Загрузка в черновик релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v1.0.0 -R dashyk0/mobilki --json isDraft --jq .isDraft)" = true
+          gh release upload v1.0.0 -R dashyk0/mobilki Corners.apk PhotoGuide.apk Windows-x64.zip
