@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Сборка для компьютера", "type": "process", "command": "dotnet", "args": ["build","Projects.slnx","-c","Release"], "group": {"kind":"build","isDefault":true}, "problemMatcher":"$msCompile" },
+    { "label": "Сборка APK", "type": "process", "command": "dotnet", "args": ["build","Android.slnx","-c","Release"], "problemMatcher":"$msCompile" },
+    { "label": "Фото проводник", "type": "process", "command": "dotnet", "args": ["run","--project","PhotoGuide/Desktop","--","--demo"] },
+    { "label": "Уголки", "type": "process", "command": "dotnet", "args": ["run","--project","Corners/Desktop"] },
+    { "label": "Проверка фотографий", "type": "process", "command": "dotnet", "args": ["run","--project","PhotoGuide/Tests","-c","Release"] },
+    { "label": "Проверка игры", "type": "process", "command": "dotnet", "args": ["run","--project","Corners/Tests","-c","Release"] }
+  ]
+}
