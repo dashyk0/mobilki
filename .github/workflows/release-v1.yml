@@ -1,0 +1,28 @@
+name: Сборки версии 1.1
+on:
+  push:
+    branches: [downloads-v1.1]
+    paths: [.github/workflows/release-v1.yml]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.repository == 'dashyk0/mobilki' && github.event.before == '52169060e77071aad4b4019eaad9937ec4ab4e26'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Проверка файлов
+        run: |
+          for file in Corners.apk Windows-x64.zip; do
+            curl -fsSL --retry 2 "https://raw.githubusercontent.com/dashyk0/mobilki/52169060e77071aad4b4019eaad9937ec4ab4e26/$file" -o "$file"
+          done
+          sha256sum -c <<'SUMS'
+          ad3cb00fdaf78d0ed57f79052bcea3151e7698d84bd793a9272d6699ebf4ed26  Corners.apk
+          71c1e03bc63c421239e144ce3727cc505ed32862f6a909d9c733cd5afd3757fa  Windows-x64.zip
+          SUMS
+      - name: Загрузка в черновик релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v1.1.0 -R dashyk0/mobilki --json isDraft --jq .isDraft)" = true
+          gh release upload v1.1.0 -R dashyk0/mobilki Corners.apk Windows-x64.zip
