@@ -4,6 +4,8 @@
 
 Разработка мобильных приложений · C# · .NET 10
 
+[Пояснительная записка к проекту «Фото проводник» (PDF)](docs/PhotoGuide.pdf)
+
 [Скачать для Windows и Android](https://github.com/dashyk0/mobilki/releases/latest)
 
 ## Фото проводник — просмотр изображений
