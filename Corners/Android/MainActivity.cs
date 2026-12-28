@@ -42,15 +42,41 @@ public sealed class MainActivity : MobileActivity
         Update();
     }
 
-    private void Rules() => Explain("Уголки",
-        "Переведите 9 фишек в противоположный угол. Нажмите на свою фишку, затем на свободную клетку. Шагните на одну клетку вверх, вниз, влево или вправо. Можно перепрыгнуть через соседнюю фишку любого цвета на пустое поле за ней. Для серии прыжков коснитесь конечной клетки.\n\nТретье повторение позиции или отсутствие ходов — ничья.");
-    private void NewGame() => Choose("Заменить текущую партию?",
-        ["Вдвоём","Компьютер · лёгкий","Компьютер · средний","Компьютер · сложный"], i =>
+    private void Rules() => Explain("Уголки · " + game.Board.Rules,
+        $"Переведите все свои фишки ({game.Board.Goal}) в противоположный угол. Нажмите на свою фишку, затем на свободную клетку. Можно шагнуть на одну клетку или прыгнуть через соседнюю фишку любого цвета. Для серии прыжков коснитесь конечной клетки.\n\nШаги и прыжки по диагонали можно включить при создании партии. Третье повторение позиции с той же очередью хода или отсутствие ходов — ничья.");
+
+    private void NewGame()
+    {
+        var panel = Stack();
+        panel.SetPadding(Dp(22),Dp(8),Dp(22),Dp(8));
+        Spinner Options(string label,string[] values,int index)
         {
-            game = new(game.Settings with { Mode = i == 0 ? Mode.Local : Mode.Computer,
-                Level = (Level)Math.Max(i-1,0) });
-            Update();
-        });
+            Add(panel,Label(label,14,Accent,true),0,10);
+            var spinner = Add(panel,new Spinner(this),0,4,Dp(48));
+            var adapter = new ArrayAdapter<string>(this,global::Android.Resource.Layout.SimpleSpinnerItem,values);
+            adapter.SetDropDownViewResource(global::Android.Resource.Layout.SimpleSpinnerDropDownItem);
+            spinner.Adapter = adapter;
+            spinner.SetSelection(index);
+            return spinner;
+        }
+        var mode = Options("Соперник",["Вдвоём","Компьютер · лёгкий","Компьютер · средний","Компьютер · сложный"],
+            game.Settings.Mode == Mode.Local ? 0 : (int)game.Settings.Level+1);
+        var layout = Options("Стартовая расстановка",["Классика 3×3 · 9 фишек","Зеркало 3×3 · 9 фишек",
+            "Треугольник · 10 фишек","Мини 2×2 · 4 фишки"],(int)game.Board.Layout);
+        var diagonal = Add(panel,new CheckBox(this) { Text = "Диагональные шаги и прыжки", Checked = game.Board.Diagonals },0,10);
+        Add(panel,Label("Текущая партия будет заменена.",13,Gold),0,6);
+        var scroll = new ScrollView(this);
+        scroll.AddView(panel);
+        new AlertDialog.Builder(this).SetTitle("Новая партия")!.SetView(scroll)!
+            .SetNegativeButton("Отмена",(_,_) => {})!.SetPositiveButton("Начать игру",(_,_) =>
+            {
+                int i = mode.SelectedItemPosition;
+                game = new(game.Settings with { Mode = i == 0 ? Mode.Local : Mode.Computer,
+                    Level = i == 0 ? game.Settings.Level : (Level)(i-1),
+                    Layout = (Formation)layout.SelectedItemPosition, Diagonals = diagonal.Checked });
+                Update();
+            })!.Show();
+    }
 
     private void Menu() => Choose("Партия",["Сохранить в файл","Загрузить из файла","Сменить палитру",
         "Включить / скрыть варианты хода","История ходов"],i =>
@@ -107,9 +133,9 @@ public sealed class MainActivity : MobileActivity
         turn.SetTextColor(C(side == Side.Amber ? Gold : Accent));
         turn.Text = game.Draw ? "Ничья" : (game.Finished ? "Победа · " : "Ход · ") +
             (side == Side.Amber ? "Янтарные" : "Мятные");
-        score.Text = $"Янтарные   {game.Board.Score(Side.Amber)} / 9       Мятные   {game.Board.Score(Side.Mint)} / 9";
+        score.Text = $"Янтарные   {game.Board.Score(Side.Amber)} / {game.Board.Goal}       Мятные   {game.Board.Score(Side.Mint)} / {game.Board.Goal}";
         message.Text = game.Finished ? "Партия окончена" : game.ComputerTurn ? "Компьютер думает…" : "Выберите свою фишку";
-        log.Text = (game.Settings.Mode == Mode.Local ? "Два игрока" : "Против компьютера") +
+        log.Text = game.Board.Rules + "\n" + (game.Settings.Mode == Mode.Local ? "Два игрока" : "Против компьютера") +
             (game.History.Count > 0 ? $"     ·     {game.History.Count}.  {game.History[^1].Move}" : "");
         field.Invalidate();
         try { SaveState(GameFiles.AutoSave); } catch (Exception e) { Notify(e.Message); }
@@ -144,7 +170,7 @@ public sealed class MainActivity : MobileActivity
                 float x = X0+c.X*u, y = Y0+c.Y*u;
                 bool light = (c.X+c.Y)%2 == 0;
                 brush.Color = C(c == owner.selected || c == owner.hint?.To ? "#76879E" :
-                    GameBoard.Home(c) switch {
+                    owner.game.Board.Home(c) switch {
                         Side.Amber => "#604A36", Side.Mint => "#215453",
                         _ => ocean ? light ? "#285663" : "#214C5A" : light ? "#334158" : "#2A374C" });
                 canvas.DrawRoundRect(x+2,y+2,x+u-2,y+u-2,u*.11f,u*.11f,brush);

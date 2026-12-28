@@ -15,6 +15,7 @@ try
     {
         Startup.Reply(match);
         GameFiles.Save(match, GameFiles.AutoSave);
+        Console.WriteLine(match.Board.Rules);
         Console.WriteLine("  A B C D E F G H");
         for (int y = 0; y < 8; y++)
         {
@@ -23,7 +24,7 @@ try
                 Console.Write(match.Board[new(x,y)] switch { Side.Amber => " A", Side.Mint => " M", _ => " ·" });
             Console.WriteLine();
         }
-        Console.WriteLine($"A — янтарные {match.Board.Score(Side.Amber)}/9    M — мятные {match.Board.Score(Side.Mint)}/9");
+        Console.WriteLine($"A — янтарные {match.Board.Score(Side.Amber)}/{match.Board.Goal}    M — мятные {match.Board.Score(Side.Mint)}/{match.Board.Goal}");
         Console.WriteLine(match.Draw ? "Ничья" : (match.Finished ? "Победа: " : "Ход: ") +
             ((match.Winner ?? match.Current) == Side.Amber ? "янтарные" : "мятные"));
         if (args.Contains("--hint") && !match.Finished)

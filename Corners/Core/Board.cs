@@ -3,6 +3,7 @@ namespace Corners.Core;
 public enum Side { Amber, Mint }
 public enum Mode { Local, Computer }
 public enum Level { Easy, Normal, Hard }
+public enum Formation { Classic, Mirror, Triangle, Mini }
 public enum Palette { Night, Ocean }
 
 public readonly record struct Cell(int X, int Y)
@@ -30,25 +31,61 @@ public sealed record Move(Cell From, Cell To, IReadOnlyList<Cell> Route)
 
 public sealed class Board
 {
-    private static readonly Cell[] Directions = [new(1,0), new(0,-1), new(-1,0), new(0,1)];
+    private static readonly Cell[] Straight = [new(1,0), new(0,-1), new(-1,0), new(0,1)];
+    private static readonly Cell[] AllDirections = [..Straight, new(1,1), new(1,-1), new(-1,-1), new(-1,1)];
+    private readonly Cell[] directions;
+    public Formation Layout { get; }
+    public bool Diagonals { get; }
+    public int Goal { get; }
+    public string LayoutName => NameOf(Layout);
+    public string Rules => $"{LayoutName} · {(Diagonals ? "с диагоналями" : "без диагоналей")}";
+    public static string NameOf(Formation layout) => layout switch
+    {
+        Formation.Classic => "Классика 3×3",
+        Formation.Mirror => "Зеркало 3×3",
+        Formation.Triangle => "Треугольник",
+        Formation.Mini => "Мини 2×2",
+        _ => throw new ArgumentOutOfRangeException(nameof(layout))
+    };
     private readonly Side?[,] pieces = new Side?[8,8];
     public Side? this[Cell cell] => pieces[cell.X, cell.Y];
     public static IReadOnlyList<Cell> Cells { get; } = Array.AsReadOnly(
         (from y in Enumerable.Range(0, 8) from x in Enumerable.Range(0, 8) select new Cell(x,y)).ToArray());
 
-    public static Side? Home(Cell c) => c switch
+    public Cell Target(Side side)
     {
-        { X: < 3, Y: >= 5 } => Side.Amber,
-        { X: >= 5, Y: < 3 } => Side.Mint,
-        _ => null
+        int x = Layout == Formation.Mirror ? 0 : 7;
+        return side == Side.Amber ? new(x,0) : new(7-x,7);
+    }
+
+    // Distances from the left and bottom edges of the canonical starting corner.
+    private bool InCorner(int x,int y) => Layout switch
+    {
+        Formation.Mini => x < 2 && y < 2,
+        Formation.Triangle => x + y < 4,
+        _ => x < 3 && y < 3
     };
+
+    public Side? Home(Cell c)
+    {
+        if (!c.Valid) return null;
+        int x = Layout == Formation.Mirror ? 7-c.X : c.X;
+        if (InCorner(x,7-c.Y)) return Side.Amber;
+        if (InCorner(7-x,c.Y)) return Side.Mint;
+        return null;
+    }
     public static Side Opponent(Side side) => side == Side.Amber ? Side.Mint : Side.Amber;
     public int Score(Side side) => Cells.Count(c => this[c] == side && Home(c) == Opponent(side));
     public IEnumerable<Cell> Pieces(Side side) => Cells.Where(c => this[c] == side);
     public IEnumerable<Move> LegalMoves(Side side) => Pieces(side).SelectMany(MovesFrom);
 
-    public Board()
+    public Board(Formation layout = Formation.Classic, bool diagonals = false)
     {
+        if (!Enum.IsDefined(layout)) throw new ArgumentOutOfRangeException(nameof(layout));
+        Layout = layout;
+        Diagonals = diagonals;
+        directions = diagonals ? AllDirections : Straight;
+        Goal = Cells.Count(c => Home(c) == Side.Amber);
         foreach (var c in Cells) pieces[c.X, c.Y] = Home(c);
     }
 
@@ -60,7 +97,7 @@ public sealed class Board
 
     public Board After(Move move)
     {
-        var next = new Board();
+        var next = new Board(Layout, Diagonals);
         Array.Copy(pieces, next.pieces, pieces.Length);
         next.Apply(move);
         return next;
@@ -70,7 +107,7 @@ public sealed class Board
     public IEnumerable<Move> MovesFrom(Cell start)
     {
         if (!start.Valid || this[start] == null) yield break;
-        foreach (var d in Directions)
+        foreach (var d in directions)
         {
             var dest = start.Add(d);
             if (dest.Valid && this[dest] == null)
@@ -81,7 +118,7 @@ public sealed class Board
         pending.Enqueue([start]);
         while (pending.TryDequeue(out var path))
         {
-            foreach (var d in Directions)
+            foreach (var d in directions)
             {
                 var over = path[^1].Add(d);
                 var dest = over.Add(d);

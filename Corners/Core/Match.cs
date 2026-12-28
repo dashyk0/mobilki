@@ -4,7 +4,8 @@ using System.Text.Json.Serialization;
 namespace Corners.Core;
 
 public sealed record Preferences(Mode Mode = Mode.Computer, Level Level = Level.Normal,
-    Palette Palette = Palette.Night, bool ShowTargets = true);
+    Palette Palette = Palette.Night, bool ShowTargets = true,
+    Formation Layout = Formation.Classic, bool Diagonals = false);
 
 public sealed record SavedMatch(int Version, Preferences Settings, string[] Moves);
 public sealed record Turn(Side Player, Move Move);
@@ -18,7 +19,7 @@ public sealed class Match
     public Side? Winner { get; private set; }
     public bool Draw { get; private set; }
     public bool Finished => Winner != null || Draw;
-    public Board Board { get; private set; } = new();
+    public Board Board { get; }
     public Preferences Settings { get; private set; }
     public bool ComputerTurn => !Finished && Current == Side.Mint && Settings.Mode == Mode.Computer;
     public event EventHandler? Changed;
@@ -26,11 +27,14 @@ public sealed class Match
     public Match(Preferences? settings = null)
     {
         Settings = settings ?? new();
+        Board = new Board(Settings.Layout, Settings.Diagonals);
         occurrences[Board.Key(Current)] = 1;
     }
 
     public void Configure(Preferences settings)
     {
+        if (settings.Layout != Board.Layout || settings.Diagonals != Board.Diagonals)
+            throw new InvalidOperationException("Правила и расстановка выбираются для новой партии.");
         Settings = settings;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -46,7 +50,7 @@ public sealed class Match
             ?? throw new InvalidOperationException("Такой ход невозможен.");
         history.Add(new(Current, move));
         Board.Apply(move);
-        if (Board.Score(Current) == 9) Winner = Current;
+        if (Board.Score(Current) == Board.Goal) Winner = Current;
         Current = Board.Opponent(Current);
         var key = Board.Key(Current);
         occurrences[key] = occurrences.GetValueOrDefault(key) + 1;
@@ -70,12 +74,14 @@ public sealed class Match
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public SavedMatch Snapshot() => new(1, Settings,
+    public SavedMatch Snapshot() => new(2, Settings,
         history.Select(h => $"{h.Move.From}{h.Move.To}").ToArray());
 
     public static Match Restore(SavedMatch saved)
     {
-        if (saved is not { Version: 1, Settings: not null, Moves: not null }
+        if (saved is not { Version: 1 or 2, Settings: not null, Moves: not null }
+            || !Enum.IsDefined(saved.Settings.Layout)
+            || (saved.Version == 1 && (saved.Settings.Layout != Formation.Classic || saved.Settings.Diagonals))
             || !Enum.IsDefined(saved.Settings.Mode) || !Enum.IsDefined(saved.Settings.Palette)
             || !Enum.IsDefined(saved.Settings.Level))
             throw new InvalidDataException("Неизвестный формат партии.");

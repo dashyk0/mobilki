@@ -134,7 +134,7 @@ public sealed class BoardView : Control
         foreach (var cell in Board.Cells)
         {
             var center = Center(cell);
-            var squares = Board.Home(cell) switch { Side.Amber => amber, Side.Mint => mint, _ => normal };
+            var squares = game.Board.Home(cell) switch { Side.Amber => amber, Side.Mint => mint, _ => normal };
             var rect = new Rect(center.X - 33.6,center.Y - 33.6,67.2,67.2);
             ctx.DrawRectangle(squares[(cell.X+cell.Y)%2], null,rect,8,8);
             if (turn != null && (cell == turn.Move.From || cell == turn.Move.To))
@@ -163,7 +163,7 @@ public sealed class BoardView : Control
             double u = (1 - Math.Cos((t-i) * Math.PI)) * 0.5;
             var a = Center(path[i]);
             var b = Center(path[i+1]);
-            double lift = (path[i].Distance(path[i+1]) == 2 ? 14 : 3) * Math.Sin(u * Math.PI);
+            double lift = (Math.Abs(path[i].X-path[i+1].X) == 2 || Math.Abs(path[i].Y-path[i+1].Y) == 2 ? 14 : 3) * Math.Sin(u * Math.PI);
             Piece(ctx,new Point(a.X+(b.X-a.X)*u,a.Y+(b.Y-a.Y)*u-lift),game.Board[moving.To]!.Value);
         }
         void Label(string s, double x, double y)

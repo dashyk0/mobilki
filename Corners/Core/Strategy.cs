@@ -16,20 +16,20 @@ public sealed class Strategy(Level level) : IStrategy
         var opponent = Board.Opponent(side);
         var options = match.Board.LegalMoves(side).ToArray();
         if (level == Level.Easy) return options[Random.Shared.Next(options.Length)];
-        var target = side == Side.Amber ? new Cell(7, 0) : new Cell(0, 7);
-        var goals = Board.Cells.Where(c => Board.Home(c) == opponent).ToArray();
+        var target = match.Board.Target(side);
+        var goals = Board.Cells.Where(c => match.Board.Home(c) == opponent).ToArray();
 
         int Evaluate(Move move)
         {
             var next = match.Board.After(move);
-            if (next.Score(side) == 9) return 100000;
+            if (next.Score(side) == next.Goal) return 100000;
             int progress = move.From.Distance(target) - move.To.Distance(target);
             int score = 6 * progress + 5 * next.Score(side) - 60 * match.Visits(next, opponent);
             if (level == Level.Hard)
             {
                 // Reserve a different target for each piece; avoid crowding one corner.
                 score -= 12 * AssignmentCost(next.Pieces(side).ToArray(), goals);
-                score -= next.Pieces(side).Count(c => Board.Home(c) == side) * 5;
+                score -= next.Pieces(side).Count(c => next.Home(c) == side) * 5;
                 score += 3 * next.LegalMoves(side)
                     .Max(m => m.From.Distance(target) - m.To.Distance(target));
                 score -= 3 * next.LegalMoves(opponent)
@@ -66,6 +66,8 @@ public static class Startup
         --new                  Начать заново
         --mode local|computer  Вдвоём или с компьютером
         --level easy|normal|hard
+        --layout classic|mirror|triangle|mini
+        --diagonals on|off     Диагонали для шагов и прыжков
         --theme night|ocean
         --load путь.json       Открыть сохранение
         --move B2 B4           Сделать ход (можно повторять)
@@ -75,7 +77,10 @@ public static class Startup
 
     public static Match Open(string[] args)
     {
-        var match = !args.Contains("--new") && !args.Contains("--load") && File.Exists(GameFiles.AutoSave)
+        bool custom = args.Contains("--layout") || args.Contains("--diagonals");
+        if (custom && args.Contains("--load"))
+            throw new ArgumentException("Сохранённая партия загружается со своими правилами.");
+        var match = !custom && !args.Contains("--new") && !args.Contains("--load") && File.Exists(GameFiles.AutoSave)
             ? GameFiles.Load(GameFiles.AutoSave) : new Match();
         string? save = null;
         for (int i = 0; i < args.Length; i++)
@@ -86,6 +91,18 @@ public static class Startup
             switch (args[i])
             {
                 case "--new": match = new(match.Settings); break;
+                case "--layout":
+                case "--diagonals":
+                    if (match.History.Count != 0)
+                        throw new ArgumentException("Задайте правила до первого хода.");
+                    match = new(args[i] == "--layout"
+                        ? match.Settings with { Layout = Read<Formation>() }
+                        : match.Settings with { Diagonals = Value().ToLowerInvariant() switch
+                            {
+                                "on" => true, "off" => false,
+                                _ => throw new ArgumentException("Для диагоналей укажите on или off.")
+                            } });
+                    break;
                 case "--load": match = GameFiles.Load(Value()); break;
                 case "--mode": match.Configure(match.Settings with { Mode = Read<Mode>() }); break;
                 case "--level": match.Configure(match.Settings with { Level = Read<Level>() }); break;

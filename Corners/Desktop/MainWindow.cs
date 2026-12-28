@@ -123,8 +123,8 @@ public sealed partial class MainWindow : Window
     {
         thinking.Stop();
         Background = B(game.Settings.Palette == Palette.Ocean ? "#092B36" : Night);
-        mode.Text = game.Settings.Mode == Mode.Local ? "Два игрока" : "Против компьютера    ·    " +
-            Levels[(int)game.Settings.Level] + " уровень";
+        mode.Text = game.Board.Rules + "    ·    " + (game.Settings.Mode == Mode.Local ? "Два игрока" : "ПК · " +
+            Levels[(int)game.Settings.Level]);
         summary.Children.Clear();
         var turn = Stack(12,true);
         var current = game.Winner ?? game.Current;
@@ -144,11 +144,11 @@ public sealed partial class MainWindow : Window
             row.Put(Dot(Tone(side)));
             row.Put(Text(NameOf(side) + (game.Settings.Mode == Mode.Local ? "" :
                 side == Side.Amber ? "   ·   вы" : "   ·   компьютер"),14),1);
-            row.Put(Text($"{score} / 9",14,Muted,true),2);
-            var track = row.Put(Layout("*,*,*,*,*,*,*,*,*","Auto"),0,1);
+            row.Put(Text($"{score} / {game.Board.Goal}",14,Muted,true),2);
+            var track = row.Put(Layout(string.Join(",", Enumerable.Repeat("*",game.Board.Goal)),"Auto"),0,1);
             Grid.SetColumnSpan(track,3);
             track.ColumnSpacing = 5;
-            for (int i = 0; i < 9; i++) track.Put(new Border { Height = 6, CornerRadius = new(3),
+            for (int i = 0; i < game.Board.Goal; i++) track.Put(new Border { Height = 6, CornerRadius = new(3),
                 Background = B(i < score ? Tone(side) : "#36445A") },i);
             summary.Children.Add(row);
         }

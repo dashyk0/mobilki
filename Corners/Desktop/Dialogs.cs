@@ -7,7 +7,7 @@ public sealed partial class MainWindow
     private void Configure(bool restart)
     {
         var dialog = Dialog(restart ? "Новая партия" : "Настройки");
-        var content = Stack(13);
+        var content = Stack(9);
         content.Children.Add(Text(dialog.Title!,23,White,true));
         ComboBox Field(string name, string[] values, int selected)
         {
@@ -23,16 +23,26 @@ public sealed partial class MainWindow
         var theme = Field("Палитра",["Ночная","Океан"],(int)game.Settings.Palette);
         var targets = new CheckBox { Content = "Показывать доступные ходы", IsChecked = game.Settings.ShowTargets };
         content.Children.Add(targets);
-        if (restart) content.Children.Add(Text("Текущая партия будет заменена.",14,Amber));
+        ComboBox? layout = null;
+        var diagonal = new CheckBox { Content = "Диагональные шаги и прыжки", IsChecked = game.Board.Diagonals };
+        if (restart)
+        {
+            layout = Field("Стартовая расстановка", ["Классика 3×3 · 9 фишек", "Зеркало 3×3 · 9 фишек",
+                "Треугольник · 10 фишек", "Мини 2×2 · 4 фишки"], (int)game.Board.Layout);
+            content.Children.Add(diagonal);
+            content.Children.Add(Text("Текущая партия будет заменена.",14,Amber));
+        }
+        else content.Children.Add(Text(game.Board.Rules + " · изменить в новой партии",13,Muted));
         content.Children.Add(Btn(restart ? "Начать игру" : "Применить",() =>
         {
             var settings = new Preferences((Mode)modeBox.SelectedIndex,(Level)difficulty.SelectedIndex,
-                (Palette)theme.SelectedIndex,targets.IsChecked == true);
+                (Palette)theme.SelectedIndex,targets.IsChecked == true,
+                (Formation)(layout?.SelectedIndex ?? (int)game.Board.Layout),diagonal.IsChecked == true);
             if (restart) Attach(new(settings));
             else { board.Clear(); game.Configure(settings); }
             dialog.Close();
         },restart ? "plus" : "settings",primary:true));
-        dialog.Content = content;
+        dialog.Content = new ScrollViewer { Content = content, MaxHeight = 600 };
         _ = dialog.ShowDialog(this);
     }
 
@@ -63,13 +73,13 @@ public sealed partial class MainWindow
     private void Help()
     {
         var dialog = Dialog("Справка");
-        dialog.Width = 565;
+        dialog.Width = 600;
         var panel = Stack(14);
         panel.Children.Add(Text("Как играть",23,White,true));
         var text = Text("""
-            Первым переведите все девять фишек в противоположный угол. Выберите фишку, затем клетку назначения.
+            Переведите все свои фишки в противоположный угол. Расстановка и диагонали задаются в новой партии. Выберите фишку, затем клетку назначения.
 
-            Можно шагнуть на соседнюю свободную клетку или прыгнуть через одну фишку любого цвета на пустую клетку за ней. Шаги и прыжки только по вертикали и горизонтали. Можно выполнить несколько прыжков за ход. Выберите конечную клетку сразу.
+            Можно шагнуть на соседнюю свободную клетку или прыгнуть через одну фишку любого цвета на пустую клетку за ней. Ходите по вертикали и горизонтали. Если включены диагонали, по ним можно шагать и прыгать. Можно выполнить несколько прыжков за ход. Выберите конечную клетку сразу.
 
             Третье повторение позиции с тем же игроком на ходу или отсутствие ходов означает ничью.
             """,14);
@@ -83,7 +93,7 @@ public sealed partial class MainWindow
         panel.Children.Add(Text("Параметры запуска",17,White,true));
         panel.Children.Add(Text(Startup.Usage,14,Muted));
         panel.Children.Add(Btn("Закрыть",dialog.Close,"help"));
-        dialog.Content = panel;
+        dialog.Content = new ScrollViewer { Content = panel, MaxHeight = 600 };
         _ = dialog.ShowDialog(this);
     }
 }

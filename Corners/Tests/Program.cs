@@ -71,6 +71,43 @@ try
     Check(game.Winner is { } winner && game.Board.Score(winner) == 9, "Партия до победы, ходов: " + game.History.Count);
     Check(Match.Restore(game.Snapshot()).Winner == game.Winner, "Восстановление победы");
 
+    var old = Path.Combine(home,"legacy.json");
+    File.WriteAllText(old,"""{"Version":1,"Settings":{"Mode":"Local","Level":"Normal","Palette":"Night","ShowTargets":true},"Moves":["B2B4"]}""");
+    var legacy = GameFiles.Load(old);
+    Check(legacy.Board is { Layout: Formation.Classic, Diagonals: false } && legacy.History.Count == 1, "Сохранение версии 1");
+    var diagonal = Startup.Open(["--new","--mode","local","--diagonals","on"]);
+    bool Can(string from,string to) => diagonal.Board.MovesFrom(Cell.Parse(from)).Any(m => m.To == Cell.Parse(to));
+    Check(Can("C3","D4") && Can("B2","D4") && !Can("C3","E5"),"Диагональный шаг и прыжок только через фишку");
+    diagonal.Play(Cell.Parse("B2"),Cell.Parse("D4"));
+    diagonal.Play(Cell.Parse("G7"),Cell.Parse("G5"));
+    var mixed = diagonal.Board.MovesFrom(Cell.Parse("B1")).First(m => m.To == Cell.Parse("D5"));
+    Check(mixed.Route.Count >= 3, "Серия прыжков с диагональю");
+    foreach (var layout in Enum.GetValues<Formation>())
+    foreach (bool diagonals in new[] {false,true})
+    {
+        int count = layout switch { Formation.Mini => 4, Formation.Triangle => 10, _ => 9 };
+        game = Startup.Open(["--new","--mode","local","--layout",layout.ToString(),"--diagonals",diagonals?"on":"off"]);
+        var b = game.Board;
+        Check(b.Goal == count && b.Diagonals == diagonals && b.Layout == layout &&
+            b[Cell.Parse(layout == Formation.Mirror ? "H1" : "A1")] == Side.Amber &&
+            Enum.GetValues<Side>().All(s => b.Pieces(s).Count() == count && b.Score(s) == 0 &&
+                b[b.Target(s)] == Board.Opponent(s)), b.Rules);
+        var first = bot.Choose(game);
+        game.Play(first.From,first.To);
+        GameFiles.Save(game,GameFiles.AutoSave);
+        var reopened = GameFiles.Load(GameFiles.AutoSave);
+        Check(reopened.Settings == game.Settings && reopened.Board.Rules == b.Rules &&
+            Board.Cells.All(c => reopened.Board[c] == b[c]), "Восстановление · " + b.Rules);
+        reopened.Undo();
+        Check(Board.Cells.All(c => reopened.Board[c] == b.Home(c)), "Отмена · " + b.Rules);
+        while (!game.Finished && game.History.Count < 180)
+        {
+            var choice = bot.Choose(game);
+            game.Play(choice.From,choice.To);
+        }
+        Check(game.Winner is { } w && game.Board.Score(w) == count, "Победа · " + b.Rules + " · " + game.History.Count);
+    }
+
     AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new() { UseHeadlessDrawing = false }).SetupWithoutStarting();
     var window = new MainWindow(["--new","--mode","local"]);
     window.Show();
@@ -92,6 +129,21 @@ try
     Thread.Sleep(220);
     Dispatcher.UIThread.RunJobs();
     if (args.Length > 0) window.CaptureRenderedFrame()!.Save(args[0]);
+    window.Close();
+
+    window = new MainWindow(["--new","--mode","local","--layout","triangle","--diagonals","on"]);
+    window.Show();
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    board = window.GetVisualDescendants().OfType<BoardView>().Single();
+    Tap("B1");
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    if (args.Length > 1) window.CaptureRenderedFrame()!.Save(args[1]);
+    Tap("D3");
+    var savedRules = GameFiles.Load(GameFiles.AutoSave);
+    Check(savedRules.Board.Goal == 10 && savedRules.Snapshot().Moves.Single() == "B1D3",
+        "Треугольник и диагональный прыжок мышью");
     window.Close();
 }
 finally { if (Directory.Exists(home)) Directory.Delete(home,true); }
